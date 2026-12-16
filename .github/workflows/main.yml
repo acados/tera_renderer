@@ -12,7 +12,7 @@ jobs:
         include:
           - runs-on: ubuntu-22.04
             architecture: linux-amd64
-          - runs-on: macos-14
+          - runs-on: macos-15-intel
             architecture: osx-amd64
           - runs-on: windows-2022
             architecture: windows-amd64
@@ -35,6 +35,10 @@ jobs:
       - name: Build
         run: |
           cargo build --verbose --release;
+
+      - name: Test
+        run: |
+          cargo test --verbose --release;
 
       - name: Set tag variable
         id: tag
