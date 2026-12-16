@@ -71,13 +71,11 @@ fn main() -> io::Result<()> {
         )
     })?;
 
-    let tera = match Tera::new(template_glob) {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("Template parsing error(s): {}", e);
-            ::std::process::exit(1);
-        }
-    };
+    let mut tera = Tera::new();
+    if let Err(e) = tera.load_from_glob(template_glob) {
+        eprintln!("Template parsing error(s): {}", e);
+        process::exit(1);
+    }
 
     match tera.render(template_file, &ctx) {
         Ok(s) => {
