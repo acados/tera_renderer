@@ -3,7 +3,30 @@ name: Releases
 on: [push, pull_request]
 
 jobs:
+  license-notices:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup | Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Generate third-party licenses
+        run: |
+          cargo install --locked --features cli cargo-about
+          cargo about generate --locked --fail --output-file THIRD_PARTY_LICENSES.md about.hbs
+
+      - name: Upload license notices
+        uses: actions/upload-artifact@v5
+        with:
+          name: license-notices
+          path: THIRD_PARTY_LICENSES.md
+
   build:
+    needs: license-notices
+    if: always() && (needs['license-notices'].result == 'success' || needs['license-notices'].result == 'skipped')
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 60
     strategy:
@@ -31,6 +54,12 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Download license notices
+        if: github.ref_type == 'tag'
+        uses: actions/download-artifact@v5
+        with:
+          name: license-notices
 
       - name: Build
         run: |
@@ -75,3 +104,23 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           files: t_renderer${{ steps.tag.outputs.tag }}-${{ matrix.architecture }}${{ steps.ext.outputs.ext }}
+
+  release-license-notices:
+    if: github.ref_type == 'tag'
+    needs: [build, license-notices]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download license notices
+        uses: actions/download-artifact@v5
+        with:
+          name: license-notices
+
+      - name: Release license notices
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            LICENSE
+            THIRD_PARTY_LICENSES.md
